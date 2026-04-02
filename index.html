@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide — Mesure de puissance avec micro:bit & Grove</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2230;
+    --border: #30363d;
+    --amber: #f0a500;
+    --amber-dim: #7a5300;
+    --amber-glow: rgba(240,165,0,0.12);
+    --green: #39d353;
+    --blue: #58a6ff;
+    --red: #f85149;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --code-bg: #0e1118;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* === CIRCUIT BACKGROUND === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,165,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,165,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === HEADER === */
+  header {
+    position: relative;
+    padding: 60px 40px 50px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  }
+  .header-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    border: 1px solid var(--amber-dim);
+    background: var(--amber-glow);
+    padding: 3px 10px;
+    border-radius: 2px;
+    margin-bottom: 18px;
+    letter-spacing: 0.12em;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    max-width: 820px;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--amber);
+  }
+  .subtitle {
+    margin-top: 14px;
+    color: var(--muted);
+    max-width: 600px;
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  /* === PROGRESS NAV === */
+  .progress-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .progress-nav::-webkit-scrollbar { display: none; }
+  .nav-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .nav-step:hover { color: var(--text); border-bottom-color: var(--amber-dim); }
+  .nav-step.active { color: var(--amber); border-bottom-color: var(--amber); }
+  .nav-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .nav-step.active .nav-num { background: var(--amber); color: #000; border-color: var(--amber); }
+
+  /* === MAIN === */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 40px;
+  }
+
+  /* === SECTION === */
+  .section {
+    margin-bottom: 80px;
+    opacity: 0;
+    transform: translateY(24px);
+    animation: fadeUp 0.6s forwards;
+  }
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.15s; }
+  .section:nth-child(3) { animation-delay: 0.25s; }
+  .section:nth-child(4) { animation-delay: 0.35s; }
+  .section:nth-child(5) { animation-delay: 0.45s; }
+  .section:nth-child(6) { animation-delay: 0.55s; }
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-dim);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+  h2 {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--amber);
+    margin: 24px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h3::before {
+    content: '▸';
+    color: var(--amber);
+  }
+
+  p { margin-bottom: 14px; color: #cdd9e5; }
+
+  /* === CARDS === */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin: 16px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--amber);
+  }
+  .card-blue::before { background: var(--blue); }
+  .card-green::before { background: var(--green); }
+  .card-red::before { background: var(--red); }
+
+  /* === CONNEXION TABLE === */
+  .conn-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .conn-table th {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .conn-table td {
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    vertical-align: top;
+  }
+  .conn-table tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-yellow { background: #2d2208; color: var(--amber); border: 1px solid var(--amber-dim); }
+  .badge-blue { background: #0d1f3c; color: var(--blue); border: 1px solid #1a3a6e; }
+  .badge-green { background: #0d2615; color: var(--green); border: 1px solid #1a4a28; }
+  .badge-red { background: #2d0d0d; color: var(--red); border: 1px solid #5a1a1a; }
+
+  /* === CODE BLOCKS === */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-x: auto;
+    position: relative;
+  }
+  .code-block .lang-tag {
+    position: absolute;
+    top: 10px; right: 14px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .kw { color: #ff7b72; }
+  .fn { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #79c0ff; }
+  .cm { color: #8b949e; font-style: italic; }
+  .var { color: #ffa657; }
+  .op { color: #f0a500; }
+
+  /* === VITTASCIENCE BLOCK === */
+  .vblock-container {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin: 16px 0;
+  }
+  .vblock-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 16px;
+  }
+  .vblock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 4px 0;
+    font-family: 'Syne', sans-serif;
+    position: relative;
+    cursor: default;
+  }
+  /* puzzle notch on left */
+  .vblock.has-prev::before {
+    content: '';
+    position: absolute;
+    left: 14px; top: -8px;
+    width: 20px; height: 8px;
+    background: inherit;
+    border-radius: 3px 3px 0 0;
+  }
+  .vblock.has-next::after {
+    content: '';
+    position: absolute;
+    left: 14px; bottom: -8px;
+    width: 20px; height: 8px;
+    background: inherit;
+    border-radius: 0 0 3px 3px;
+    z-index: 1;
+  }
+  .block-start { background: #c06c1e; color: #fff; }
+  .block-loop  { background: #1e5cc0; color: #fff; }
+  .block-var   { background: #c01e7e; color: #fff; }
+  .block-math  { background: #1e8a3a; color: #fff; }
+  .block-io    { background: #7b3ec0; color: #fff; }
+  .block-lcd   { background: #3e7bc0; color: #fff; }
+  .block-time  { background: #c0901e; color: #fff; }
+  .block-indent {
+    margin-left: 24px;
+    border-left: 2px solid rgba(255,255,255,0.15);
+    padding-left: 16px;
+  }
+  .block-flow  { display: flex; flex-direction: column; gap: 6px; }
+
+  /* === EXPLAIN BUTTON === */
+  .explain-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--amber-dim);
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 10px 0;
+    transition: all 0.2s;
+  }
+  .explain-btn:hover {
+    background: var(--amber-glow);
+    border-color: var(--amber);
+  }
+  .explain-btn::before { content: '?'; font-weight: 700; }
+  .explain-btn.open::before { content: '×'; }
+
+  .explain-panel {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--amber-dim);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 8px 0 16px;
+    animation: slideIn 0.25s ease;
+    position: relative;
+  }
+  .explain-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--amber), transparent);
+  }
+  .explain-panel.open { display: block; }
+  .explain-panel p { font-size: 14px; }
+  .explain-panel .formula {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #a5d6ff;
+    margin: 8px 0;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === WARNING / TIP === */
+  .tip {
+    display: flex;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin: 16px 0;
+    font-size: 14px;
+    border: 1px solid;
+  }
+  .tip-icon { font-size: 18px; flex-shrink: 0; line-height: 1.6; }
+  .tip-warn { background: rgba(248,81,73,0.07); border-color: rgba(248,81,73,0.3); }
+  .tip-info { background: rgba(88,166,255,0.07); border-color: rgba(88,166,255,0.3); }
+  .tip-ok   { background: rgba(57,211,83,0.07); border-color: rgba(57,211,83,0.3); }
+
+  /* === STEPS INSIDE SECTION === */
+  .step-list { display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
+  .step-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .step-dot {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--amber-dim);
+    color: var(--amber);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* === FORMULA BOX === */
+  .formula-box {
+    background: var(--code-bg);
+    border: 1px solid rgba(88,166,255,0.3);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .formula-box .f-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: #a5d6ff;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .formula-box .f-line:last-child { border-bottom: none; }
+  .formula-box .f-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  /* === SCHEMA SVG === */
+  .schema-wrap {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+
+  /* === FINAL CODE === */
+  .final-code {
+    background: var(--code-bg);
+    border: 1px solid var(--amber-dim);
+    border-radius: 8px;
+    padding: 28px;
+    margin: 20px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    position: relative;
+    overflow-x: auto;
+  }
+  .final-code::before {
+    content: 'PROGRAMME COMPLET — MicroPython / Vittascience';
+    position: absolute;
+    top: 10px; right: 16px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--amber);
+    opacity: 0.6;
+  }
+
+  /* === CHECKLIST === */
+  .checklist { list-style: none; margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+  }
+  .checklist li::before {
+    content: '☐';
+    color: var(--amber);
+    font-size: 16px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+
+  /* === FOOTER === */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 32px 40px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 680px) {
+    header, main, footer { padding-left: 20px; padding-right: 20px; }
+    .progress-nav { padding: 0 20px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-tag">STI2D · micro:bit · Grove · Vittascience</div>
+  <h1>Mesure de <em>puissance</em><br>& d'énergie consommée</h1>
+  <p class="subtitle">Guide pas-à-pas pour programmer le système de mesure sur Vittascience avec la carte micro:bit et les modules Grove.</p>
+</header>
+
+<!-- STICKY NAV -->
+<nav class="progress-nav">
+  <a class="nav-step active" href="#s1"><span class="nav-num">1</span> Système</a>
+  <a class="nav-step" href="#s2"><span class="nav-num">2</span> Câblage</a>
+  <a class="nav-step" href="#s3"><span class="nav-num">3</span> Formules</a>
+  <a class="nav-step" href="#s4"><span class="nav-num">4</span> Programme</a>
+  <a class="nav-step" href="#s5"><span class="nav-num">5</span> LCD</a>
+  <a class="nav-step" href="#s6"><span class="nav-num">6</span> Code complet</a>
+  <a class="nav-step" href="#s7"><span class="nav-num">7</span> Vérification</a>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ═══ SECTION 1 — SYSTÈME ═══ -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 01</span>
+      <h2>Comprendre le système</h2>
+    </div>
+    <p>Avant de programmer, voici l'architecture complète du système :</p>
+
+    <!-- SVG SCHEMA -->
+    <div class="schema-wrap">
+      <svg viewBox="0 0 780 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:780px;display:block;margin:auto;">
+        <!-- Dispositif alimenté -->
+        <rect x="10" y="80" width="110" height="60" rx="6" fill="#1c2230" stroke="#f0a500" stroke-width="1.5"/>
+        <text x="65" y="107" text-anchor="middle" fill="#f0a500" font-size="11" font-family="JetBrains Mono">Dispositif</text>
+        <text x="65" y="123" text-anchor="middle" fill="#8b949e" font-size="10" font-family="JetBrains Mono">à mesurer</text>
+
+        <!-- Voltage divider -->
+        <rect x="180" y="40" width="130" height="60" rx="6" fill="#1c2230" stroke="#58a6ff" stroke-width="1.5"/>
+        <text x="245" y="65" text-anchor="middle" fill="#58a6ff" font-size="11" font-family="JetBrains Mono">Voltage Divider</text>
+        <text x="245" y="82" text-anchor="middle" fill="#8b949e" font-size="9.5" font-family="JetBrains Mono">V1.1 → P0</text>
+        <text x="245" y="96" text-anchor="middle" fill="#8b949e" font-size="9" font-family="JetBrains Mono">mesure tension</text>
+
+        <!-- Current sensor -->
+        <rect x="180" y="130" width="130" height="60" rx="6" fill="#1c2230" stroke="#39d353" stroke-width="1.5"/>
+        <text x="245" y="155" text-anchor="middle" fill="#39d353" font-size="11" font-family="JetBrains Mono">Current Sensor</text>
+        <text x="245" y="172" text-anchor="middle" fill="#8b949e" font-size="9.5" font-family="JetBrains Mono">V1.0 → P1</text>
+        <text x="245" y="186" text-anchor="middle" fill="#8b949e" font-size="9" font-family="JetBrains Mono">mesure courant</text>
+
+        <!-- Arrows from device -->
+        <line x1="120" y1="90" x2="178" y2="65" stroke="#58a6ff" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        <line x1="120" y1="120" x2="178" y2="155" stroke="#39d353" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#arr2)"/>
+
+        <!-- micro:bit -->
+        <rect x="390" y="60" width="140" height="100" rx="6" fill="#1c2230" stroke="#f0a500" stroke-width="2"/>
+        <text x="460" y="100" text-anchor="middle" fill="#f0a500" font-size="14" font-family="Syne" font-weight="800">micro:bit</text>
+        <text x="460" y="118" text-anchor="middle" fill="#8b949e" font-size="9.5" font-family="JetBrains Mono">+ Shield Grove</text>
+        <text x="460" y="133" text-anchor="middle" fill="#8b949e" font-size="9" font-family="JetBrains Mono">P0 · P1 · I2C</text>
+
+        <!-- Arrows to micro:bit -->
+        <line x1="310" y1="68" x2="388" y2="95" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#arb)"/>
+        <line x1="310" y1="155" x2="388" y2="120" stroke="#39d353" stroke-width="1.5" marker-end="url(#arg)"/>
+
+        <!-- LCD -->
+        <rect x="600" y="60" width="150" height="100" rx="6" fill="#1c2230" stroke="#d2a8ff" stroke-width="1.5"/>
+        <text x="675" y="98" text-anchor="middle" fill="#d2a8ff" font-size="11" font-family="JetBrains Mono">Grove LCD</text>
+        <text x="675" y="114" text-anchor="middle" fill="#8b949e" font-size="9.5" font-family="JetBrains Mono">Affichage</text>
+        <text x="675" y="128" text-anchor="middle" fill="#8b949e" font-size="9" font-family="JetBrains Mono">P (W) · E (Wh)</text>
+        <text x="675" y="142" text-anchor="middle" fill="#8b949e" font-size="9" font-family="JetBrains Mono">via I2C</text>
+
+        <!-- Arrow to LCD -->
+        <line x1="530" y1="110" x2="598" y2="110" stroke="#d2a8ff" stroke-width="1.5" marker-end="url(#arp)"/>
+
+        <!-- Markers -->
+        <defs>
+          <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#58a6ff"/>
+          </marker>
+          <marker id="arr2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#39d353"/>
+          </marker>
+          <marker id="arb" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#58a6ff"/>
+          </marker>
+          <marker id="arg" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#39d353"/>
+          </marker>
+          <marker id="arp" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+            <polygon points="0 0, 6 3, 0 6" fill="#d2a8ff"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h3>Rôle de chaque module</h3>
+      <table class="conn-table">
+        <tr>
+          <th>Module</th><th>Rôle</th><th>Grandeur mesurée</th>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">Voltage Divider V1.1</span></td>
+          <td>Divise la tension pour la rendre lisible par le micro:bit</td>
+          <td>Tension (V)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">Current Sensor V1.0</span></td>
+          <td>Convertit le courant en tension via un effet Hall</td>
+          <td>Courant (A)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-yellow">micro:bit + Shield</span></td>
+          <td>Lit les valeurs analogiques, calcule P et E</td>
+          <td>Calcul</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-red">Grove LCD</span></td>
+          <td>Affiche les résultats en temps réel via I2C</td>
+          <td>Affichage</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 2 — CÂBLAGE ═══ -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 02</span>
+      <h2>Câblage des modules Grove</h2>
+    </div>
+    <p>Le <strong>Shield Grove pour micro:bit</strong> (ou carte d'extension Grove) permet de brancher les connecteurs 4 broches Grove directement. Voici les connexions à réaliser :</p>
+
+    <table class="conn-table">
+      <tr>
+        <th>Module Grove</th><th>Port sur le Shield</th><th>Broche micro:bit</th><th>Type de signal</th>
+      </tr>
+      <tr>
+        <td>Voltage Divider V1.1</td>
+        <td><span class="badge badge-blue">Port P0</span></td>
+        <td>Broche 0 (P0)</td>
+        <td>Analogique (0 – 3,3 V)</td>
+      </tr>
+      <tr>
+        <td>Current Sensor V1.0</td>
+        <td><span class="badge badge-green">Port P1</span></td>
+        <td>Broche 1 (P1)</td>
+        <td>Analogique (0 – 3,3 V)</td>
+      </tr>
+      <tr>
+        <td>Grove LCD</td>
+        <td><span class="badge badge-red">Port I2C</span></td>
+        <td>SDA (P20) + SCL (P19)</td>
+        <td>Numérique I2C</td>
+      </tr>
+    </table>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Qu'est-ce que les ports analogiques ?</button>
+    <div class="explain-panel">
+      <p>Le micro:bit dispose d'un <strong>convertisseur analogique-numérique (CAN)</strong> sur certaines broches. Il transforme une tension entre 0 V et 3,3 V en un nombre entier entre <strong>0 et 1023</strong> (codage sur 10 bits).</p>
+      <p>Par exemple, si la tension sur P0 est de 1,65 V (soit la moitié de 3,3 V), la valeur lue sera environ <strong>512</strong>.</p>
+      <div class="formula">valeur_lue = (tension / 3,3) × 1023</div>
+      <p>C'est cette valeur numérique que l'on récupère avec Vittascience pour faire les calculs.</p>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Qu'est-ce que l'I2C ?</button>
+    <div class="explain-panel">
+      <p>L'<strong>I2C (Inter-Integrated Circuit)</strong> est un protocole de communication série qui utilise seulement 2 fils : <strong>SDA</strong> (données) et <strong>SCL</strong> (horloge). Chaque périphérique I2C possède une <strong>adresse unique</strong> (ex: <code>0x3E</code> pour le LCD Grove).</p>
+      <p>Le micro:bit envoie des commandes texte au LCD via ce bus, ce qui permet d'écrire du texte, de positionner le curseur, etc. Sur Vittascience, tout cela est géré automatiquement par les blocs "LCD Grove".</p>
+    </div>
+
+    <div class="tip tip-warn">
+      <span class="tip-icon">⚠️</span>
+      <div><strong>Attention !</strong> Le <em>Voltage Divider</em> doit être alimenté par la tension du circuit à mesurer (sur ses bornes IN+ / IN−). Ne pas connecter une tension supérieure à 30 V sur ce module. Vérifiez la position du sélecteur (×3 ou ×9) selon la plage de tension.</div>
+    </div>
+    <div class="tip tip-info">
+      <span class="tip-icon">ℹ️</span>
+      <div>Le <em>Current Sensor V1.0</em> fonctionne par <strong>effet Hall</strong> : le conducteur à mesurer traverse physiquement le capteur (ouverture centrale). Orientez-le dans le bon sens pour un courant positif.</div>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 3 — FORMULES ═══ -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 03</span>
+      <h2>Formules de conversion</h2>
+    </div>
+    <p>Les capteurs renvoient des <strong>valeurs brutes</strong> (0 à 1023). On doit les convertir en grandeurs physiques réelles.</p>
+
+    <h3>Tension réelle depuis le Voltage Divider V1.1</h3>
+    <div class="formula-box">
+      <div class="f-line">V_brut = lecture_P0       # valeur entre 0 et 1023</div>
+      <div class="f-line">V_sortie = V_brut × (3.3 / 1023)   # tension en sortie du capteur (V)</div>
+      <div class="f-line">V_reelle = V_sortie × facteur      # facteur = 3 (switch ×3) ou 9 (switch ×9)</div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Pourquoi multiplier par un facteur ?</button>
+    <div class="explain-panel">
+      <p>Le Voltage Divider <strong>divise</strong> la tension d'entrée pour la ramener dans la plage 0–3,3 V acceptable par le micro:bit. Le facteur indiqué sur le sélecteur (<strong>×3</strong> ou <strong>×9</strong>) correspond à la tension maximale mesurable :</p>
+      <div class="formula">Sélecteur ×3 → V_max = 10 V (usage courant en TP)</div>
+      <div class="formula">Sélecteur ×9 → V_max = 30 V</div>
+      <p>Pour retrouver la vraie tension, on fait l'opération inverse : on <strong>multiplie</strong> la tension lue par ce facteur.</p>
+    </div>
+
+    <h3>Courant réel depuis le Current Sensor V1.0</h3>
+    <div class="formula-box">
+      <div class="f-line">I_brut = lecture_P1            # valeur entre 0 et 1023</div>
+      <div class="f-line">V_capteur = I_brut × (3.3 / 1023)  # tension en sortie du capteur (V)</div>
+      <div class="f-line">I_reelle = V_capteur / sensibilite  # sensibilité ≈ 0.066 V/A (typique)</div>
+      <div class="f-label">⟹ sensibilité à vérifier dans la datasheet du capteur. Valeur typique Grove Current Sensor V1.0 : 0,066 V/A</div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Qu'est-ce que la sensibilité du capteur ?</button>
+    <div class="explain-panel">
+      <p>Le Grove Current Sensor V1.0 est basé sur un <strong>capteur à effet Hall</strong>. Il délivre une tension proportionnelle au courant qui le traverse. La <strong>sensibilité</strong> indique combien de volts correspondent à 1 ampère :</p>
+      <div class="formula">sensibilité ≈ 0.066 V/A  →  I (A) = V_capteur / 0.066</div>
+      <p>Si la valeur lue est 0 V, le courant est 0 A. Si elle est 0,66 V, le courant est 10 A. Vous pourrez calibrer ce coefficient en le comparant à une mesure de référence (multimètre).</p>
+    </div>
+
+    <h3>Puissance instantanée</h3>
+    <div class="formula-box">
+      <div class="f-line">P = V_reelle × I_reelle    # Puissance en Watts (W)</div>
+    </div>
+
+    <h3>Énergie consommée depuis le démarrage</h3>
+    <div class="formula-box">
+      <div class="f-line">dt = temps_ecoule_ms / 1000       # durée en secondes</div>
+      <div class="f-line">E = E + P × dt / 3600             # énergie en Wh (watt-heures)</div>
+      <div class="f-label">⟹ On ajoute à chaque tour de boucle la petite quantité d'énergie dépensée pendant dt</div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Comment on calcule l'énergie par intégration ?</button>
+    <div class="explain-panel">
+      <p>L'énergie est l'<strong>intégrale de la puissance dans le temps</strong> : E = ∫P·dt. Comme on ne peut pas faire un calcul continu, on l'<strong>approche par des petits rectangles</strong> (méthode des rectangles) :</p>
+      <div class="formula">E_totale = Σ (P_i × Δt_i)</div>
+      <p>À chaque tour de boucle, on mesure P, on note le temps écoulé <strong>Δt</strong> depuis le dernier tour, et on l'ajoute à l'énergie totale. Plus la boucle est rapide, plus l'approximation est précise.</p>
+      <p>On divise par 3600 pour convertir de joules (W·s) en <strong>watt-heures (Wh)</strong>, unité plus pratique.</p>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 4 — PROGRAMME VITTASCIENCE ═══ -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 04</span>
+      <h2>Programmer sur Vittascience</h2>
+    </div>
+    <p>Vittascience propose deux modes : <strong>blocs visuels</strong> et <strong>MicroPython texte</strong>. Les blocs ci-dessous correspondent aux blocs Vittascience, suivis du code Python équivalent.</p>
+
+    <div class="step-list">
+      <div class="step-item"><span class="step-dot">1</span>Aller sur <strong>vittascience.com</strong> → <em>Programmer</em> → choisir <em>micro:bit</em> → mode <em>Blocs + Python</em></div>
+      <div class="step-item"><span class="step-dot">2</span>Dans les catégories de blocs, chercher les blocs <strong>Broches</strong> (pour lire P0/P1) et <strong>Grove LCD</strong> (si disponible en extension)</div>
+      <div class="step-item"><span class="step-dot">3</span>Construire le programme en deux parties : <em>Au démarrage</em> et <em>Toujours</em></div>
+    </div>
+
+    <!-- BLOCS VISUELS -->
+    <h3>Structure des blocs — Au démarrage</h3>
+    <div class="vblock-container">
+      <div class="vblock-title">BLOCS "AU DÉMARRAGE" (exécuté une seule fois)</div>
+      <div class="block-flow">
+        <div class="vblock block-start has-next">🔵 Au démarrage</div>
+        <div class="block-indent block-flow">
+          <div class="vblock block-var has-next has-prev">🟣 variable <strong>energie</strong> ← 0</div>
+          <div class="vblock block-var has-next has-prev">🟣 variable <strong>temps_precedent</strong> ← temps de fonctionnement (ms)</div>
+          <div class="vblock block-lcd has-prev">🔷 LCD Grove · Initialiser</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Pourquoi initialiser ces variables ?</button>
+    <div class="explain-panel">
+      <p><strong>energie</strong> doit démarrer à 0 car on veut mesurer l'énergie <em>depuis</em> le démarrage de la carte. On l'incrémente à chaque tour de boucle.</p>
+      <p><strong>temps_precedent</strong> sert à calculer le Δt entre deux mesures. On l'initialise avec l'heure actuelle (en ms) pour que le premier Δt soit cohérent dès le premier tour de boucle.</p>
+    </div>
+
+    <h3>Structure des blocs — Toujours (boucle principale)</h3>
+    <div class="vblock-container">
+      <div class="vblock-title">BLOCS "TOUJOURS" (boucle infinie)</div>
+      <div class="block-flow">
+        <div class="vblock block-loop has-next">🔵 Toujours</div>
+        <div class="block-indent block-flow">
+          <div class="vblock block-io has-next has-prev">🟡 variable <strong>brut_tension</strong> ← lire broche analogique P0</div>
+          <div class="vblock block-io has-next has-prev">🟡 variable <strong>brut_courant</strong> ← lire broche analogique P1</div>
+          <div class="vblock block-math has-next has-prev">🟢 variable <strong>V</strong> ← brut_tension × (3.3 / 1023) × 3</div>
+          <div class="vblock block-math has-next has-prev">🟢 variable <strong>I</strong> ← brut_courant × (3.3 / 1023) / 0.066</div>
+          <div class="vblock block-math has-next has-prev">🟢 variable <strong>P</strong> ← V × I</div>
+          <div class="vblock block-time has-next has-prev">🟠 variable <strong>temps_actuel</strong> ← temps de fonctionnement (ms)</div>
+          <div class="vblock block-math has-next has-prev">🟢 variable <strong>dt</strong> ← (temps_actuel − temps_precedent) / 1000</div>
+          <div class="vblock block-math has-next has-prev">🟢 variable <strong>energie</strong> ← energie + P × dt / 3600</div>
+          <div class="vblock block-var has-next has-prev">🟣 variable <strong>temps_precedent</strong> ← temps_actuel</div>
+          <div class="vblock block-lcd has-next has-prev">🔷 LCD Grove · Effacer l'écran</div>
+          <div class="vblock block-lcd has-next has-prev">🔷 LCD Grove · Afficher ligne 1 : "P=" + P + "W"</div>
+          <div class="vblock block-lcd has-next has-prev">🔷 LCD Grove · Afficher ligne 2 : "E=" + energie + "Wh"</div>
+          <div class="vblock block-time has-prev">🟠 Attendre 500 ms</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Pourquoi mettre à jour temps_precedent ?</button>
+    <div class="explain-panel">
+      <p>À chaque tour de boucle, après avoir calculé dt, on met à jour <strong>temps_precedent ← temps_actuel</strong> pour que le <em>prochain</em> dt soit calculé depuis cet instant. Sans cette ligne, dt serait toujours calculé depuis le démarrage, ce qui fausserait le calcul d'énergie (on additionnerait un temps croissant à chaque tour au lieu d'un petit intervalle régulier).</p>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — À quoi sert le délai de 500 ms ?</button>
+    <div class="explain-panel">
+      <p>Le délai de 500 ms ralentit la boucle pour que l'affichage soit lisible. Sans délai, l'écran se mettrait à jour des centaines de fois par seconde, ce qui ferait scintiller l'affichage.</p>
+      <p>Attention : ce délai fait partie du dt. Avec un délai de 500 ms, chaque incrément d'énergie correspond à une demi-seconde de consommation. Le calcul reste correct car dt est mesuré dynamiquement.</p>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 5 — LCD ═══ -->
+  <section class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 05</span>
+      <h2>Gestion de l'afficheur LCD Grove</h2>
+    </div>
+    <p>Le LCD Grove possède <strong>2 lignes de 16 caractères</strong>. On affiche la puissance sur la ligne 1 et l'énergie sur la ligne 2.</p>
+
+    <div class="card card-blue">
+      <h3>Disposition de l'affichage</h3>
+      <div style="background:#0e1118;border:1px solid #30363d;border-radius:6px;padding:16px 20px;font-family:'JetBrains Mono',monospace;font-size:14px;color:#a5d6ff;letter-spacing:0.05em;">
+        <div style="margin-bottom:6px;">┌────────────────┐</div>
+        <div style="margin-bottom:6px;">│ P =  12.4 W    │  ← Ligne 1 : puissance instantanée</div>
+        <div style="margin-bottom:6px;">│ E =  0.0034 Wh │  ← Ligne 2 : énergie cumulée</div>
+        <div>└────────────────┘</div>
+      </div>
+    </div>
+
+    <h3>Blocs LCD disponibles sur Vittascience</h3>
+    <div class="step-list">
+      <div class="step-item"><span class="step-dot">A</span><strong>Initialiser le LCD</strong> — à mettre une seule fois dans "Au démarrage". Règle l'adresse I2C du module.</div>
+      <div class="step-item"><span class="step-dot">B</span><strong>Effacer l'écran</strong> — avant chaque affichage pour ne pas superposer les valeurs.</div>
+      <div class="step-item"><span class="step-dot">C</span><strong>Écrire à la position (col, ligne)</strong> — positionner le curseur avant d'écrire. Ligne 0 = première ligne, Ligne 1 = deuxième ligne.</div>
+      <div class="step-item"><span class="step-dot">D</span><strong>Afficher texte + variable</strong> — concaténer du texte fixe avec la valeur calculée (ex : "P=" + arrondi(P,1) + "W")</div>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Comment arrondir les valeurs affichées ?</button>
+    <div class="explain-panel">
+      <p>Les variables de type nombre flottant (décimal) donnent souvent des résultats avec beaucoup de décimales (ex : <code>12.3984765...</code>). Pour afficher quelque chose de lisible, on utilise la fonction <strong>arrondi</strong> (ou <code>round</code> en Python) :</p>
+      <div class="formula">arrondi(P, 2)   → garde 2 décimales → "12.40"</div>
+      <div class="formula">arrondi(E, 4)   → garde 4 décimales (énergie souvent faible)</div>
+      <p>Sur Vittascience, dans la catégorie <strong>Maths</strong>, cherchez le bloc <em>"arrondir à N décimales"</em>.</p>
+    </div>
+
+    <div class="tip tip-ok">
+      <span class="tip-icon">✅</span>
+      <div>Si l'écran LCD affiche des caractères illisibles ou ne s'allume pas, vérifiez que le câble Grove est bien branché sur le port <strong>I2C</strong> du shield (et non sur P0 ou P1) et que le bloc "Initialiser LCD" est bien présent dans "Au démarrage".</div>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 6 — CODE COMPLET ═══ -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 06</span>
+      <h2>Code MicroPython complet</h2>
+    </div>
+    <p>Voici le programme complet en <strong>MicroPython</strong>, tel qu'il apparaît dans l'onglet Python de Vittascience. Tu peux le copier directement.</p>
+
+    <div class="final-code">
+<span class="cm"># =====================================================</span>
+<span class="cm"># Mesure de puissance et d'énergie — micro:bit + Grove</span>
+<span class="cm"># Vittascience / MicroPython</span>
+<span class="cm"># =====================================================</span>
+
+<span class="kw">from</span> microbit <span class="kw">import</span> <span class="op">*</span>
+<span class="kw">import</span> <span class="fn">utime</span>
+
+<span class="cm"># --- Initialisation du LCD Grove (bibliothèque Vittascience) ---</span>
+<span class="kw">from</span> grove_lcd <span class="kw">import</span> <span class="fn">LCD</span>
+lcd = <span class="fn">LCD</span>()
+lcd.<span class="fn">init</span>()
+
+<span class="cm"># --- Variables ---</span>
+<span class="var">energie</span> = <span class="num">0.0</span>            <span class="cm"># énergie cumulée en Wh</span>
+<span class="var">temps_prec</span> = <span class="fn">utime</span>.<span class="fn">ticks_ms</span>()  <span class="cm"># temps de départ en ms</span>
+
+<span class="cm"># --- Constantes capteurs ---</span>
+<span class="var">FACTEUR_TENSION</span> = <span class="num">3</span>       <span class="cm"># sélecteur ×3 sur Voltage Divider</span>
+<span class="var">SENSIBILITE_I</span> = <span class="num">0.066</span>    <span class="cm"># V/A pour le Current Sensor V1.0</span>
+
+<span class="cm"># ===================== BOUCLE PRINCIPALE ====================</span>
+<span class="kw">while</span> <span class="num">True</span>:
+
+    <span class="cm"># 1. Lecture des capteurs (valeurs brutes 0..1023)</span>
+    <span class="var">brut_V</span> = <span class="fn">pin0</span>.<span class="fn">read_analog</span>()
+    <span class="var">brut_I</span> = <span class="fn">pin1</span>.<span class="fn">read_analog</span>()
+
+    <span class="cm"># 2. Conversion en grandeurs physiques</span>
+    <span class="var">V</span> = (<span class="var">brut_V</span> / <span class="num">1023.0</span>) * <span class="num">3.3</span> * <span class="var">FACTEUR_TENSION</span>
+    <span class="var">I</span> = (<span class="var">brut_I</span> / <span class="num">1023.0</span>) * <span class="num">3.3</span> / <span class="var">SENSIBILITE_I</span>
+
+    <span class="cm"># 3. Puissance instantanée (W)</span>
+    <span class="var">P</span> = <span class="var">V</span> * <span class="var">I</span>
+
+    <span class="cm"># 4. Calcul du temps écoulé depuis la dernière mesure</span>
+    <span class="var">temps_actuel</span> = <span class="fn">utime</span>.<span class="fn">ticks_ms</span>()
+    <span class="var">dt_ms</span> = <span class="fn">utime</span>.<span class="fn">ticks_diff</span>(<span class="var">temps_actuel</span>, <span class="var">temps_prec</span>)
+    <span class="var">dt_s</span> = <span class="var">dt_ms</span> / <span class="num">1000.0</span>   <span class="cm"># conversion en secondes</span>
+
+    <span class="cm"># 5. Incrémentation de l'énergie (Wh)</span>
+    <span class="var">energie</span> = <span class="var">energie</span> + <span class="var">P</span> * <span class="var">dt_s</span> / <span class="num">3600.0</span>
+
+    <span class="cm"># 6. Mémorisation du temps pour le prochain tour</span>
+    <span class="var">temps_prec</span> = <span class="var">temps_actuel</span>
+
+    <span class="cm"># 7. Affichage sur le LCD Grove</span>
+    lcd.<span class="fn">clear</span>()
+    lcd.<span class="fn">set_cursor</span>(<span class="num">0</span>, <span class="num">0</span>)   <span class="cm"># colonne 0, ligne 0</span>
+    lcd.<span class="fn">print</span>(<span class="str">"P="</span> + <span class="fn">str</span>(<span class="fn">round</span>(<span class="var">P</span>, <span class="num">2</span>)) + <span class="str">"W"</span>)
+    lcd.<span class="fn">set_cursor</span>(<span class="num">0</span>, <span class="num">1</span>)   <span class="cm"># colonne 0, ligne 1</span>
+    lcd.<span class="fn">print</span>(<span class="str">"E="</span> + <span class="fn">str</span>(<span class="fn">round</span>(<span class="var">energie</span>, <span class="num">4</span>)) + <span class="str">"Wh"</span>)
+
+    <span class="cm"># 8. Attente avant la prochaine mesure</span>
+    <span class="fn">sleep</span>(<span class="num">500</span>)   <span class="cm"># 500 ms</span>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Pourquoi utime.ticks_diff() et pas une simple soustraction ?</button>
+    <div class="explain-panel">
+      <p>Le compteur de temps <code>ticks_ms()</code> est un entier qui peut <strong>déborder</strong> (revenir à 0) après environ 12 jours. La fonction <code>ticks_diff(a, b)</code> gère ce cas spécial correctement, contrairement à un simple <code>a - b</code> qui donnerait une valeur négative erronée après débordement.</p>
+      <p>Pour des TP courts, une soustraction directe fonctionnerait, mais c'est une bonne habitude de coder proprement dès le début.</p>
+    </div>
+
+    <button class="explain-btn" onclick="toggle(this)">Explication — Peut-on adapter le code si la bibliothèque LCD a un nom différent ?</button>
+    <div class="explain-panel">
+      <p>Sur Vittascience, la bibliothèque LCD Grove peut s'appeler différemment selon la version. Si tu as une erreur sur <code>from grove_lcd import LCD</code>, cherche dans l'onglet Bibliothèques de Vittascience le module correspondant au LCD Grove, et utilise le nom qu'il propose automatiquement quand tu glisses le bloc "Initialiser LCD".</p>
+      <p>Le code Python généré par les blocs Vittascience te montrera exactement le bon nom de fonction à utiliser. Le reste du programme ne change pas.</p>
+    </div>
+
+    <div class="tip tip-info">
+      <span class="tip-icon">💡</span>
+      <div>Sur Vittascience, travaille d'abord en mode <strong>Blocs</strong> pour construire la logique, puis bascule sur l'onglet <strong>Python</strong> pour voir le code généré et l'ajuster si besoin. Les deux vues sont synchronisées.</div>
+    </div>
+  </section>
+
+  <!-- ═══ SECTION 7 — VÉRIFICATION ═══ -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">ÉTAPE 07</span>
+      <h2>Checklist de vérification</h2>
+    </div>
+    <p>Avant de tester, vérifie chaque point :</p>
+
+    <ul class="checklist">
+      <li>Le Voltage Divider V1.1 est branché sur le port <strong>P0</strong> du Shield Grove</li>
+      <li>Le Current Sensor V1.0 est branché sur le port <strong>P1</strong> du Shield Grove</li>
+      <li>Le LCD Grove est branché sur le port <strong>I2C</strong> (pas sur P0 ou P1 !)</li>
+      <li>Le câble de mesure de tension passe bien dans les bornes IN+/IN− du Voltage Divider</li>
+      <li>Le conducteur à mesurer traverse bien l'ouverture du Current Sensor</li>
+      <li>Le bloc "Initialiser LCD" est présent dans <strong>Au démarrage</strong></li>
+      <li>Les variables <code>energie</code> et <code>temps_prec</code> sont initialisées dans <strong>Au démarrage</strong></li>
+      <li>La boucle <strong>Toujours</strong> contient bien la mise à jour de <code>temps_prec</code></li>
+      <li>Le programme est téléversé sur la carte micro:bit (bouton ▶ Flasher)</li>
+    </ul>
+
+    <h3>Dépannage rapide</h3>
+    <div class="card card-red">
+      <table class="conn-table">
+        <tr><th>Problème</th><th>Cause probable</th><th>Solution</th></tr>
+        <tr>
+          <td>LCD reste noir</td>
+          <td>Mauvais port ou pas d'init</td>
+          <td>Vérifier port I2C + bloc Init dans "Au démarrage"</td>
+        </tr>
+        <tr>
+          <td>Tension = 0 ou aberrante</td>
+          <td>Mauvaise broche ou mauvais facteur</td>
+          <td>Vérifier P0 et le sélecteur ×3/×9</td>
+        </tr>
+        <tr>
+          <td>Courant négatif</td>
+          <td>Capteur orienté à l'envers</td>
+          <td>Retourner le Current Sensor</td>
+        </tr>
+        <tr>
+          <td>Énergie augmente trop vite</td>
+          <td>dt mal calculé</td>
+          <td>Vérifier que <code>temps_prec</code> est mis à jour</td>
+        </tr>
+        <tr>
+          <td>Valeurs figées</td>
+          <td>Boucle bloquée ou délai trop long</td>
+          <td>Réduire le délai à 200 ms</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="tip tip-ok">
+      <span class="tip-icon">🎯</span>
+      <div><strong>Bon travail !</strong> Une fois le programme fonctionnel, tu peux améliorer l'affichage en ajoutant des unités dynamiques (mWh / Wh selon la valeur), ou exporter les mesures via la liaison série pour les tracer dans un tableur.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Guide réalisé pour l'enseignement STI2D · micro:bit · Grove · Vittascience &nbsp;|&nbsp; Adapté au programme lycée
+</footer>
+
+<script>
+  function toggle(btn) {
+    btn.classList.toggle('open');
+    const panel = btn.nextElementSibling;
+    panel.classList.toggle('open');
+    btn.textContent = panel.classList.contains('open')
+      ? '× Fermer l\'explication'
+      : '? ' + btn.dataset.label || '? Voir l\'explication';
+    // Restore label
+    if (!panel.classList.contains('open')) {
+      btn.textContent = btn.getAttribute('data-orig') || btn.textContent.replace('× Fermer', '? Voir');
+    }
+  }
+
+  // Store original labels
+  document.querySelectorAll('.explain-btn').forEach(btn => {
+    btn.setAttribute('data-orig', btn.textContent);
+  });
+
+  // Active nav on scroll
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('.nav-step');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const id = '#' + entry.target.id;
+        const active = document.querySelector('.nav-step[href="' + id + '"]');
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+
+  // Smooth scroll
+  navLinks.forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(link.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+</body>
+</html>
